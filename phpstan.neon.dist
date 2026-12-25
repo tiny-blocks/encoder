@@ -5,9 +5,14 @@ parameters:
         - tests
     tmpDir: reports/phpstan
     ignoreErrors:
-        # bcmath operates on numeric strings, which the native string type and the strpos cast do not express.
+        # Limbs are lists of integers, and internal types take no descriptive PHPDoc, so a limb reads as mixed.
+        - identifier: missingType.iterableValue
+          path: src/Internal/Limbs.php
+        - identifier: binaryOp.invalid
+          path: src/Internal/Limbs.php
+        # For the same reason it cannot see that a limb is never negative and that a limb has at least one digit.
         - identifier: argument.type
-          path: src/Internal/BaseConverter.php
+          path: src/Internal/Limbs.php
         # Data provider return shapes carry no value type, and tests take no descriptive PHPDoc.
         - identifier: missingType.iterableValue
           path: tests/Base62Test.php

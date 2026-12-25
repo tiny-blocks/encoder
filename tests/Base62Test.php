@@ -11,6 +11,11 @@ use TinyBlocks\Encoder\Exceptions\InvalidDecoding;
 
 final class Base62Test extends TestCase
 {
+    protected function tearDown(): void
+    {
+        ini_restore('bcmath.scale');
+    }
+
     #[DataProvider('providerForDecoding')]
     public function testWhenDecodingThenReturnsOriginalValue(string $value, string $expected): void
     {
@@ -24,6 +29,18 @@ final class Base62Test extends TestCase
         self::assertEquals($expected, $actual);
     }
 
+    #[DataProvider('providerForFixedVectors')]
+    public function testWhenDecodingFixedVectorThenReturnsItsBytes(string $encoded, string $hexadecimal): void
+    {
+        /** @Given the Base62 text of a value with a known hexadecimal form */
+
+        /** @When decoding the text */
+        $actual = Base62::from(value: $encoded)->decode();
+
+        /** @Then the bytes match the hexadecimal form */
+        self::assertSame($hexadecimal, bin2hex($actual));
+    }
+
     #[DataProvider('providerForEncoding')]
     public function testWhenEncodingThenReturnsBase62Representation(string $value, string $expected): void
     {
@@ -35,6 +52,18 @@ final class Base62Test extends TestCase
 
         /** @Then the encoded representation matches the expected Base62 string */
         self::assertEquals($expected, $actual);
+    }
+
+    #[DataProvider('providerForFixedVectors')]
+    public function testWhenEncodingFixedVectorThenReturnsItsBase62Text(string $encoded, string $hexadecimal): void
+    {
+        /** @Given a value with a known Base62 text */
+
+        /** @When encoding its bytes */
+        $actual = Base62::from(value: (string)hex2bin($hexadecimal))->encode();
+
+        /** @Then the text matches the known one */
+        self::assertSame($encoded, $actual);
     }
 
     #[DataProvider('providerForRoundTripWithAllZeroBytes')]
@@ -61,6 +90,18 @@ final class Base62Test extends TestCase
 
         /** @When attempting to decode the invalid payload */
         Base62::from(value: $payload)->decode();
+    }
+
+    public function testWhenRoundTrippingUnderADefaultDecimalScaleThenReturnsOriginalPayload(): void
+    {
+        /** @Given an application that sets a default scale for its decimal numbers */
+        ini_set('bcmath.scale', '2');
+
+        /** @When round-tripping a payload through encode and decode */
+        $decoded = Base62::from(value: Base62::from(value: 'Hello world!')->encode())->decode();
+
+        /** @Then the decoded payload matches the original one */
+        self::assertSame('Hello world!', $decoded);
     }
 
     #[DataProvider('providerForRoundTripWithLeadingZeroBytes')]
@@ -109,8 +150,40 @@ final class Base62Test extends TestCase
         return [
             'Hello world'        => ['value' => 'Hello world!', 'expected' => 'T8dgcjRGuYUueWht'],
             'Empty string'       => ['value' => '', 'expected' => ''],
+            'Two zero bytes'     => ['value' => "\x00\x00", 'expected' => '000'],
             'Numeric string'     => ['value' => '1234567890', 'expected' => '1A0afZkibIAR2O'],
             'Special characters' => ['value' => '@#$%^&*()', 'expected' => 'MjehbVgJedVR']
+        ];
+    }
+
+    public static function providerForFixedVectors(): array
+    {
+        return [
+            'One byte above the alphabet'   => ['encoded' => '10', 'hexadecimal' => '3e'],
+            'Four bytes, one word'          => ['encoded' => '4gfFC3', 'hexadecimal' => 'ffffffff'],
+            'Five bytes, two words'         => ['encoded' => '4gfFC4', 'hexadecimal' => '0100000000'],
+            'Block boundary below'          => ['encoded' => 'zzzzz', 'hexadecimal' => '369b13df'],
+            'Block boundary exact'          => ['encoded' => '100000', 'hexadecimal' => '369b13e0'],
+            'Sixteen bytes identifier'      => [
+                'encoded'     => '31Fz4rm0NZd3gQ78F2YLv',
+                'hexadecimal' => '0199c0de7b1c7f3a9c552f6f0c1a4e77'
+            ],
+            'Twenty bytes identifier'       => [
+                'encoded'     => 'ujtsYcgvSTl8PAuAdqWYSMnLOv',
+                'hexadecimal' => '0669f7efb5a1cd34b5f99d1154fb6853345c9735'
+            ],
+            'Twenty bytes maximum'          => [
+                'encoded'     => 'aWgEPTl1tmebfsQzFP4bxwgy80V',
+                'hexadecimal' => 'ffffffffffffffffffffffffffffffffffffffff'
+            ],
+            'Twenty bytes after four zeros' => [
+                'encoded'     => '00005WjYOKJpU2yitJKaOV5b7d',
+                'hexadecimal' => '00000000b5a1cd34b5f99d1154fb6853345c9735'
+            ],
+            'Forty bytes'                   => [
+                'encoded'     => 'DqEqN6GAbO4560YnvIkOzCTMQ5PeSKg3KGeYMMNWXsaUcbSR6IDwc9',
+                'hexadecimal' => 'a4abd4448c49562d828115d13a1fccea927f52b4d5459297f8b43e42da89238bc13626e43dcb38dd'
+            ]
         ];
     }
 
