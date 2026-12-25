@@ -22,7 +22,7 @@
     },
     "require": {
         "php": "^8.5",
-        "ext-bcmath": "*"
+        "php-64bit": "^8.5"
     },
     "require-dev": {
         "ergebnis/composer-normalize": "^2.54",

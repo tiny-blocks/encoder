@@ -6,6 +6,7 @@
 * [Installation](#installation)
 * [How to use](#how-to-use)
     + [Using Base62](#using-base62)
+    + [Decoding untrusted input](#decoding-untrusted-input)
 * [License](#license)
 * [Contributing](#contributing)
 
@@ -20,6 +21,8 @@ which keeps the encoded value compact and safe in a URL. It backs the identifier
 ```bash
 composer require tiny-blocks/encoder
 ```
+
+It requires a 64-bit build of PHP and no extension.
 
 ## How to use
 
@@ -75,6 +78,26 @@ try {
     echo $exception->getMessage();
     # Output: The value <invalid_value> could not be decoded.
 }
+```
+
+### Decoding untrusted input
+
+`decode` and `encode` accept a value of any length, and set no limit of their own. A Base62 text is one large number, so
+the time to convert it grows with the square of its length: an identifier takes microseconds, a thousand characters take
+milliseconds, and ten thousand take hundreds of milliseconds. Refuse a text longer than the application expects before
+decoding it.
+
+```php
+<?php
+
+declare(strict_types=1);
+
+use TinyBlocks\Encoder\Base62;
+
+$token = 'ujtsYcgvSTl8PAuAdqWYSMnLOv';
+
+# An identifier of 20 bytes never needs more than 27 characters.
+$identifier = strlen($token) <= 27 ? Base62::from(value: $token)->decode() : null;
 ```
 
 ## License
