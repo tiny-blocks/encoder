@@ -5,16 +5,18 @@
 * [Overview](#overview)
 * [Installation](#installation)
 * [How to use](#how-to-use)
-    + [Using Base62](#using-base62)
+    + [Encoding and decoding](#encoding-and-decoding)
+    + [Handling invalid input](#handling-invalid-input)
     + [Decoding untrusted input](#decoding-untrusted-input)
 * [License](#license)
 * [Contributing](#contributing)
 
 ## Overview
 
-Encodes and decodes arbitrary strings to and from Base62, the alphabet of digits and lower and upper case letters,
-which keeps the encoded value compact and safe in a URL. It backs the identifiers of
-[ksuid](https://github.com/tiny-blocks/ksuid).
+Encodes any string, binary data included, to Base62 and back. Base62 uses only digits and letters, so the result is
+compact and safe in a URL without escaping.
+
+Encoding is not encryption. Anyone can decode the value.
 
 ## Installation
 
@@ -22,16 +24,14 @@ which keeps the encoded value compact and safe in a URL. It backs the identifier
 composer require tiny-blocks/encoder
 ```
 
-It requires a 64-bit build of PHP and no extension.
+A 64-bit build of PHP is required.
 
 ## How to use
 
-The library provides concrete implementations of the `Encoder` interface, enabling encoding and decoding of data into
-specific formats like Base62.
+### Encoding and decoding
 
-### Using Base62
-
-To encode a value into Base62 format:
+`Base62::from()` takes the raw value to encode, or the Base62 text to decode. It returns an `Encoder`, the interface to
+depend on in your own classes.
 
 ```php
 <?php
@@ -40,28 +40,15 @@ declare(strict_types=1);
 
 use TinyBlocks\Encoder\Base62;
 
-$encoder = Base62::from(value: 'Hello world!');
-$encoded = $encoder->encode();
-
-# Output: T8dgcjRGuYUueWht
+Base62::from(value: 'Hello world!')->encode();     # T8dgcjRGuYUueWht
+Base62::from(value: 'T8dgcjRGuYUueWht')->decode(); # Hello world!
 ```
 
-To decode a Base62-encoded value back to its original form:
+The text is case-sensitive, so changing its letter case changes the decoded value.
 
-```php
-<?php
+### Handling invalid input
 
-declare(strict_types=1);
-
-use TinyBlocks\Encoder\Base62;
-
-$encoder = Base62::from(value: 'T8dgcjRGuYUueWht');
-$decoded = $encoder->decode();
-
-# Output: Hello world!
-```
-
-If you attempt to decode an invalid Base62 value, an `InvalidDecoding` exception will be thrown:
+`decode()` raises `InvalidDecoding` when the text has a character that is not a digit or a letter.
 
 ```php
 <?php
@@ -72,20 +59,18 @@ use TinyBlocks\Encoder\Base62;
 use TinyBlocks\Encoder\Exceptions\InvalidDecoding;
 
 try {
-    $encoder = Base62::from(value: 'invalid_value');
-    $decoded = $encoder->decode();
+    Base62::from(value: 'invalid_value')->decode();
 } catch (InvalidDecoding $exception) {
-    echo $exception->getMessage();
-    # Output: The value <invalid_value> could not be decoded.
+    echo $exception->getMessage(); # The value <invalid_value> could not be decoded.
 }
 ```
 
+The message carries the rejected text. Do not log it when the text may be a secret.
+
 ### Decoding untrusted input
 
-`decode` and `encode` accept a value of any length, and set no limit of their own. A Base62 text is one large number, so
-the time to convert it grows with the square of its length: an identifier takes microseconds, a thousand characters take
-milliseconds, and ten thousand take hundreds of milliseconds. Refuse a text longer than the application expects before
-decoding it.
+`encode()` and `decode()` set no limit on the length, and the time they take grows with the square of it. Refuse a text
+longer than the application expects before decoding it, so a request cannot keep the processor busy.
 
 ```php
 <?php
@@ -94,15 +79,17 @@ declare(strict_types=1);
 
 use TinyBlocks\Encoder\Base62;
 
-$token = 'ujtsYcgvSTl8PAuAdqWYSMnLOv';
+$token = 'T8dgcjRGuYUueWht';
 
 # An identifier of 20 bytes never needs more than 27 characters.
 $identifier = strlen($token) <= 27 ? Base62::from(value: $token)->decode() : null;
+
+echo $identifier; # Hello world!
 ```
 
 ## License
 
-Encoder is licensed under [MIT](LICENSE).
+**Encoder** is licensed under [MIT](LICENSE).
 
 ## Contributing
 
