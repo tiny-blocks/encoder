@@ -4,10 +4,14 @@
     "license": "MIT",
     "type": "library",
     "keywords": [
+        "php",
         "base62",
-        "encoder",
         "decoder",
-        "tiny-blocks"
+        "encoder",
+        "encoding",
+        "open-source",
+        "tiny-blocks",
+        "base62-encoding"
     ],
     "authors": [
         {
