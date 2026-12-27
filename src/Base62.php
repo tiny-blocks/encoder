@@ -5,11 +5,10 @@ declare(strict_types=1);
 namespace TinyBlocks\Encoder;
 
 use TinyBlocks\Encoder\Exceptions\InvalidDecoding;
-use TinyBlocks\Encoder\Internal\Limbs;
-use TinyBlocks\Encoder\Internal\Radix;
+use TinyBlocks\Encoder\Internal\Magnitude;
 
 /**
- * Base62 encoder and decoder backed by a fixed 62-character alphabet.
+ * Base62 encoder and decoder with the digits <code>0-9A-Za-z</code>, in this order.
  */
 final readonly class Base62 implements Encoder
 {
@@ -50,9 +49,13 @@ final readonly class Base62 implements Encoder
         }
 
         $digits = strtr($this->payload, self::BASE62_ALPHABET, self::BASE62_DIGITS);
-        $bytes = Limbs::from(digits: $digits, source: Radix::BASE62, target: Radix::BINARY)->toDigits();
+        $template = '%s%s';
 
-        return sprintf('%s%s', str_repeat(self::ZERO_BYTE, $leadingZeros), $bytes);
+        return sprintf(
+            $template,
+            str_repeat(self::ZERO_BYTE, $leadingZeros),
+            Magnitude::fromDigits(digits: $digits)->toBytes()
+        );
     }
 
     public function encode(): string
@@ -68,9 +71,13 @@ final readonly class Base62 implements Encoder
             return str_repeat(self::BASE62_ALPHABET[0], ($length + 1));
         }
 
-        $digits = Limbs::from(digits: $this->payload, source: Radix::BINARY, target: Radix::BASE62)->toDigits();
-        $characters = strtr($digits, self::BASE62_DIGITS, self::BASE62_ALPHABET);
+        $digits = Magnitude::fromBytes(bytes: $this->payload)->toDigits();
+        $template = '%s%s';
 
-        return sprintf('%s%s', str_repeat(self::BASE62_ALPHABET[0], $leadingZeros), $characters);
+        return sprintf(
+            $template,
+            str_repeat(self::BASE62_ALPHABET[0], $leadingZeros),
+            strtr($digits, self::BASE62_DIGITS, self::BASE62_ALPHABET)
+        );
     }
 }

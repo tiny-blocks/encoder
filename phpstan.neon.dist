@@ -5,14 +5,11 @@ parameters:
         - tests
     tmpDir: reports/phpstan
     ignoreErrors:
-        # Limbs are lists of integers, and internal types take no descriptive PHPDoc, so a limb reads as mixed.
-        - identifier: missingType.iterableValue
-          path: src/Internal/Limbs.php
+        # unpack returns an array of mixed or false, and these fixed formats always give integers.
         - identifier: binaryOp.invalid
-          path: src/Internal/Limbs.php
-        # For the same reason it cannot see that a limb is never negative and that a limb has at least one digit.
-        - identifier: argument.type
-          path: src/Internal/Limbs.php
+          path: src/Internal/Magnitude.php
+        - identifier: offsetAccess.nonOffsetAccessible
+          path: src/Internal/Magnitude.php
         # Data provider return shapes carry no value type, and tests take no descriptive PHPDoc.
         - identifier: missingType.iterableValue
           path: tests/Base62Test.php

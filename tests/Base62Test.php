@@ -11,11 +11,6 @@ use TinyBlocks\Encoder\Exceptions\InvalidDecoding;
 
 final class Base62Test extends TestCase
 {
-    protected function tearDown(): void
-    {
-        ini_restore('bcmath.scale');
-    }
-
     #[DataProvider('providerForDecoding')]
     public function testWhenDecodingThenReturnsOriginalValue(string $value, string $expected): void
     {
@@ -66,6 +61,21 @@ final class Base62Test extends TestCase
         self::assertSame($encoded, $actual);
     }
 
+    public function testWhenDecodingValueWithLineBreakThenMessageStaysOnOneLine(): void
+    {
+        /** @Given a payload that starts a second line and ends with a control character */
+        $payload = "Hello\r\nworld\x7f";
+
+        /** @Then an InvalidDecoding exception should be thrown */
+        $this->expectException(InvalidDecoding::class);
+
+        /** @And its message describes the payload on one line */
+        $this->expectExceptionMessage('The value <Hello\r\nworld\177> could not be decoded.');
+
+        /** @When attempting to decode the invalid payload */
+        Base62::from(value: $payload)->decode();
+    }
+
     #[DataProvider('providerForRoundTripWithAllZeroBytes')]
     public function testWhenRoundTrippingAllZeroBytesThenReturnsOriginalPayload(string $value): void
     {
@@ -92,18 +102,6 @@ final class Base62Test extends TestCase
         Base62::from(value: $payload)->decode();
     }
 
-    public function testWhenRoundTrippingUnderADefaultDecimalScaleThenReturnsOriginalPayload(): void
-    {
-        /** @Given an application that sets a default scale for its decimal numbers */
-        ini_set('bcmath.scale', '2');
-
-        /** @When round-tripping a payload through encode and decode */
-        $decoded = Base62::from(value: Base62::from(value: 'Hello world!')->encode())->decode();
-
-        /** @Then the decoded payload matches the original one */
-        self::assertSame('Hello world!', $decoded);
-    }
-
     #[DataProvider('providerForRoundTripWithLeadingZeroBytes')]
     public function testWhenRoundTrippingPayloadWithLeadingZeroBytesThenReturnsOriginalPayload(string $value): void
     {
@@ -122,9 +120,13 @@ final class Base62Test extends TestCase
         /** @Given a binary payload containing characters outside the Base62 alphabet */
         $payload = hex2bin('9850EEEC191BF4FF26F99315CE43B0C8');
 
-        /** @Then an InvalidDecoding exception describing the payload should be thrown */
+        /** @Then an InvalidDecoding exception should be thrown */
         $this->expectException(InvalidDecoding::class);
-        $this->expectExceptionMessage(sprintf('The value <%s> could not be decoded.', $payload));
+
+        /** @And its message describes the payload with the binary bytes escaped */
+        $this->expectExceptionMessage(
+            'The value <\230P\356\354\031\033\364\377&\371\223\025\316C\260\310> could not be decoded.'
+        );
 
         /** @When attempting to decode the invalid payload */
         Base62::from(value: $payload)->decode();
@@ -160,6 +162,8 @@ final class Base62Test extends TestCase
     {
         return [
             'One byte above the alphabet'   => ['encoded' => '10', 'hexadecimal' => '3e'],
+            'Third power of the base'       => ['encoded' => '1000', 'hexadecimal' => '03a2f8'],
+            'Fourth power of the base'      => ['encoded' => '10000', 'hexadecimal' => 'e17810'],
             'Four bytes, one word'          => ['encoded' => '4gfFC3', 'hexadecimal' => 'ffffffff'],
             'Five bytes, two words'         => ['encoded' => '4gfFC4', 'hexadecimal' => '0100000000'],
             'Block boundary below'          => ['encoded' => 'zzzzz', 'hexadecimal' => '369b13df'],
@@ -199,8 +203,8 @@ final class Base62Test extends TestCase
     public static function providerForRoundTripWithLeadingZeroBytes(): array
     {
         return [
-            'Leading zero bytes 01' => ['value' => '001jlt60MnKnB9ECKRt4gl'],
-            'Leading zero bytes 02' => ['value' => hex2bin('07d8e31da269bf28')],
+            'Leading zero bytes 01' => ['value' => hex2bin('0007d8e31da269bf28')],
+            'Leading zero bytes 02' => ['value' => hex2bin('000000ff')],
             'Leading zero bytes 03' => ['value' => hex2bin('0000010203040506')]
         ];
     }

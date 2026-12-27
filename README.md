@@ -68,7 +68,8 @@ Base62::from(value: hex2bin('00ff'))->encode(); # 047
 
 #### decode
 
-Returns the raw value of a Base62 text. The text is case-sensitive, so changing its letter case changes the result.
+Returns the raw value of a Base62 text. The digits are `0-9A-Za-z`, in this order. A text written in another order, or
+with its letter case changed, gives other bytes, not an error.
 
 ```php
 Base62::from(value: 'T8dgcjRGuYUueWht')->decode(); # Hello world!
