@@ -15,6 +15,6 @@ final class InvalidDecoding extends RuntimeException
     {
         $template = 'The value <%s> could not be decoded.';
 
-        parent::__construct(message: sprintf($template, $value));
+        parent::__construct(message: sprintf($template, addcslashes($value, "\0..\37\177..\377")));
     }
 }
