@@ -2,6 +2,8 @@
 
 [![License](https://img.shields.io/badge/license-MIT-green)](https://github.com/tiny-blocks/encoder/blob/main/LICENSE)
 
+Documentation: [tiny-blocks.github.io/encoder](https://tiny-blocks.github.io/encoder/)
+
 * [Overview](#overview)
 * [Installation](#installation)
 * [How to use](#how-to-use)
