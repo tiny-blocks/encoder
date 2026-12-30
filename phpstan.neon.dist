@@ -12,8 +12,8 @@ parameters:
           path: src/Internal/Magnitude.php
         # Data provider return shapes carry no value type, and tests take no descriptive PHPDoc.
         - identifier: missingType.iterableValue
-          path: tests/Base62Test.php
+          path: tests/Unit/Base62Test.php
         # hex2bin returns string or false, narrowed to a valid string by the fixed hexadecimal fixtures.
         - identifier: argument.type
-          path: tests/Base62Test.php
+          path: tests/Unit/Base62Test.php
     reportUnmatchedIgnoredErrors: true
